@@ -1,0 +1,318 @@
+@model AIRequirementsEngineer.Web.Models.GenerationResult
+
+@{
+    ViewData["Title"] = "Generation Results";
+}
+
+<div class="container-fluid mt-5">
+    <div class="row mb-4">
+        <div class="col-md-12">
+            <div class="card">
+                <div class="card-header bg-success text-white">
+                    <div class="row align-items-center">
+                        <div class="col">
+                            <h3 class="mb-0">
+                                <i class="fas fa-check-circle"></i> Artifacts Generated Successfully
+                            </h3>
+                        </div>
+                        <div class="col text-end">
+                            <a href="/" class="btn btn-outline-light btn-sm">
+                                <i class="fas fa-arrow-left"></i> Back to Upload
+                            </a>
+                        </div>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-3 mb-3">
+                            <div class="card bg-light">
+                                <div class="card-body text-center">
+                                    <h4 class="card-title">@Model.RequirementCount</h4>
+                                    <p class="card-text text-muted">Requirements Extracted</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <div class="card bg-light">
+                                <div class="card-body text-center">
+                                    <h4 class="card-title">@Model.Epics.Count</h4>
+                                    <p class="card-text text-muted">Epics Generated</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <div class="card bg-light">
+                                <div class="card-body text-center">
+                                    <h4 class="card-title">@Model.UserStories.Count</h4>
+                                    <p class="card-text text-muted">User Stories</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <div class="card bg-light">
+                                <div class="card-body text-center">
+                                    <h4 class="card-title">@Model.TestCaseCount</h4>
+                                    <p class="card-text text-muted">Test Cases</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row mt-3">
+                        <div class="col-md-12">
+                            <div class="progress" style="height: 25px;">
+                                <div class="progress-bar bg-success" role="progressbar"
+                                     style="width: @Model.CoveragePercentage%;">
+                                    Coverage: @Model.CoveragePercentage.ToString("F2")%
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mt-4">
+                        <h5>Export Results:</h5>
+                        <form method="post" action="/generator/export" style="display: inline;">
+                            <button type="submit" name="format" value="markdown" class="btn btn-info btn-sm">
+                                <i class="fas fa-file-alt"></i> Download Markdown
+                            </button>
+                            <button type="submit" name="format" value="excel" class="btn btn-success btn-sm">
+                                <i class="fas fa-file-excel"></i> Download Excel
+                            </button>
+                        </form>
+                        <button onclick="exportJson()" class="btn btn-secondary btn-sm">
+                            <i class="fas fa-code"></i> Download JSON
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Tabs for different artifacts -->
+    <ul class="nav nav-tabs" id="resultsTab" role="tablist">
+        <li class="nav-item" role="presentation">
+            <button class="nav-link active" id="requirements-tab" data-bs-toggle="tab"
+                    data-bs-target="#requirements" type="button">
+                Requirements <span class="badge bg-primary">@Model.RequirementCount</span>
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" id="epics-tab" data-bs-toggle="tab"
+                    data-bs-target="#epics" type="button">
+                Epics <span class="badge bg-primary">@Model.Epics.Count</span>
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" id="stories-tab" data-bs-toggle="tab"
+                    data-bs-target="#stories" type="button">
+                User Stories <span class="badge bg-primary">@Model.UserStories.Count</span>
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" id="tests-tab" data-bs-toggle="tab"
+                    data-bs-target="#tests" type="button">
+                Test Cases <span class="badge bg-primary">@Model.TestCaseCount</span>
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" id="traceability-tab" data-bs-toggle="tab"
+                    data-bs-target="#traceability" type="button">
+                Traceability
+            </button>
+        </li>
+    </ul>
+
+    <div class="tab-content" id="resultsTabContent" style="margin-top: 20px;">
+        <!-- Requirements Tab -->
+        <div class="tab-pane fade show active" id="requirements" role="tabpanel">
+            <table class="table table-striped table-hover">
+                <thead class="table-dark">
+                    <tr>
+                        <th>ID</th>
+                        <th>Description</th>
+                        <th>Category</th>
+                        <th>Priority</th>
+                        <th>Business Value</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var req in Model.ExtractedRequirements)
+                    {
+                        <tr>
+                            <td><strong>@req.RequirementId</strong></td>
+                            <td>@req.Description</td>
+                            <td><span class="badge bg-info">@req.Category</span></td>
+                            <td><span class="badge bg-warning">@req.Priority</span></td>
+                            <td><span class="badge bg-success">@req.BusinessValue</span></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Epics Tab -->
+        <div class="tab-pane fade" id="epics" role="tabpanel">
+            @foreach (var epic in Model.Epics)
+            {
+                <div class="card mb-3">
+                    <div class="card-header">
+                        <h5 class="mb-0">@epic.EpicId: @epic.Title</h5>
+                    </div>
+                    <div class="card-body">
+                        <p>@epic.Description</p>
+                        <div class="row">
+                            <div class="col-md-3">
+                                <small class="text-muted">Business Value:</small>
+                                <p><span class="badge bg-success">@epic.BusinessValue</span></p>
+                            </div>
+                            <div class="col-md-3">
+                                <small class="text-muted">Story Points:</small>
+                                <p><strong>@epic.EstimatedStoryPoints</strong></p>
+                            </div>
+                            <div class="col-md-6">
+                                <small class="text-muted">User Roles:</small>
+                                <p>@string.Join(", ", epic.UserRoles)</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+
+        <!-- User Stories Tab -->
+        <div class="tab-pane fade" id="stories" role="tabpanel">
+            @foreach (var story in Model.UserStories)
+            {
+                <div class="card mb-3">
+                    <div class="card-header">
+                        <h5 class="mb-0">@story.StoryId: @story.Title</h5>
+                    </div>
+                    <div class="card-body">
+                        <blockquote class="blockquote mb-3">
+                            <p class="mb-0">
+                                <strong>As a</strong> <em>@story.AsA</em><br>
+                                <strong>I want to</strong> <em>@story.IWant</em><br>
+                                <strong>So that</strong> <em>@story.SoThat</em>
+                            </p>
+                        </blockquote>
+
+                        <div class="row">
+                            <div class="col-md-2">
+                                <small class="text-muted">Story Points:</small>
+                                <p><strong>@story.StoryPoints</strong></p>
+                            </div>
+                            <div class="col-md-2">
+                                <small class="text-muted">Priority:</small>
+                                <p><span class="badge bg-warning">@story.Priority</span></p>
+                            </div>
+                        </div>
+
+                        @if (story.AcceptanceCriteria.Any())
+                        {
+                            <h6 class="mt-3">Acceptance Criteria:</h6>
+                            <ul>
+                                @foreach (var ac in story.AcceptanceCriteria)
+                                {
+                                    <li>
+                                        <strong>@ac.AcId:</strong>
+                                        Given @ac.Given, When @ac.When, Then @ac.Then
+                                        @if (!string.IsNullOrEmpty(ac.PerformanceSla))
+                                        {
+                                            <br><small class="text-muted">SLA: @ac.PerformanceSla</small>
+                                        }
+                                    </li>
+                                }
+                            </ul>
+                        }
+                    </div>
+                </div>
+            }
+        </div>
+
+        <!-- Test Cases Tab -->
+        <div class="tab-pane fade" id="tests" role="tabpanel">
+            <table class="table table-striped table-hover">
+                <thead class="table-dark">
+                    <tr>
+                        <th>ID</th>
+                        <th>Title</th>
+                        <th>Type</th>
+                        <th>Priority</th>
+                        <th>Expected Result</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var tc in Model.TestCases)
+                    {
+                        <tr>
+                            <td><strong>@tc.TestId</strong></td>
+                            <td>@tc.Title</td>
+                            <td><span class="badge bg-info">@tc.Type</span></td>
+                            <td><span class="badge bg-warning">@tc.Priority</span></td>
+                            <td>@tc.ExpectedResult</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Traceability Tab -->
+        <div class="tab-pane fade" id="traceability" role="tabpanel">
+            @if (Model.TraceabilityMatrix != null && Model.TraceabilityMatrix.Links.Any())
+            {
+                <p class="mb-3">
+                    <strong>Average Coverage:</strong>
+                    <span class="badge bg-success">@Model.TraceabilityMatrix.AverageCoveragePercentage.ToString("F2")%</span>
+                </p>
+
+                <table class="table table-striped table-sm table-hover">
+                    <thead class="table-dark">
+                        <tr>
+                            <th>Requirement</th>
+                            <th>Linked Stories</th>
+                            <th>Test Cases</th>
+                            <th>Coverage</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var link in Model.TraceabilityMatrix.Links)
+                        {
+                            <tr>
+                                <td><strong>@link.RequirementId</strong></td>
+                                <td>@string.Join(", ", link.LinkedUserStoryIds.Take(2))</td>
+                                <td>@string.Join(", ", link.LinkedTestCaseIds.Take(2))</td>
+                                <td>
+                                    <div class="progress" style="height: 20px;">
+                                        <div class="progress-bar" role="progressbar"
+                                             style="width: @link.CoveragePercentage%;">
+                                            @link.CoveragePercentage.ToString("F0")%
+                                        </div>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            }
+        </div>
+    </div>
+</div>
+
+<script>
+    function exportJson() {
+        fetch('/generator/export-json', {
+            method: 'POST'
+        })
+        .then(response => response.blob())
+        .then(blob => {
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `Requirements_@DateTime.Now.ToString("yyyyMMdd_HHmmss").json`;
+            document.body.appendChild(a);
+            a.click();
+            window.URL.revokeObjectURL(url);
+            a.remove();
+        });
+    }
+</script>
