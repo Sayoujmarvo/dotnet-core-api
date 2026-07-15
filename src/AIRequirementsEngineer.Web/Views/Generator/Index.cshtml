@@ -1,0 +1,173 @@
+@{
+    ViewData["Title"] = "AI Requirements Engineering Assistant";
+}
+
+<div class="container mt-5">
+    <div class="row">
+        <div class="col-md-8 offset-md-2">
+            <div class="card">
+                <div class="card-header bg-primary text-white">
+                    <h2 class="mb-0">
+                        <i class="fas fa-robot"></i> AI-Powered Requirements Engineering Assistant
+                    </h2>
+                </div>
+                <div class="card-body">
+                    <p class="lead">Transform Customer Requirements Documents into structured delivery artifacts:</p>
+                    <ul>
+                        <li>Product Requirement Document (PRD)</li>
+                        <li>Epics</li>
+                        <li>User Stories with Acceptance Criteria</li>
+                        <li>Functional & Negative Test Cases</li>
+                        <li>Traceability Matrix</li>
+                    </ul>
+
+                    <hr>
+
+                    <h4>Step 1: Upload Your Requirements Document</h4>
+                    <p class="text-muted">Supported formats: PDF, DOCX, TXT (Max 50 MB)</p>
+
+                    <form id="uploadForm" enctype="multipart/form-data">
+                        <div class="form-group mb-3">
+                            <input type="file" class="form-control" id="fileInput"
+                                   accept=".pdf,.docx,.txt" required>
+                            <small class="form-text text-muted">
+                                Select a Customer Requirements Document in PDF, DOCX, or TXT format
+                            </small>
+                        </div>
+
+                        <div id="progressContainer" style="display: none;" class="mb-3">
+                            <div class="progress">
+                                <div class="progress-bar progress-bar-striped progress-bar-animated"
+                                     id="progressBar" role="progressbar" style="width: 0%">
+                                    Processing...
+                                </div>
+                            </div>
+                            <p class="text-muted mt-2" id="progressText">
+                                <i class="fas fa-spinner fa-spin"></i> Analyzing document...
+                            </p>
+                        </div>
+
+                        <button type="submit" class="btn btn-primary btn-lg" id="uploadBtn">
+                            <i class="fas fa-upload"></i> Upload & Generate
+                        </button>
+                    </form>
+
+                    <div id="errorContainer" style="display: none;" class="alert alert-danger mt-3" role="alert">
+                        <strong><i class="fas fa-exclamation-circle"></i> Error!</strong>
+                        <p id="errorMessage"></p>
+                    </div>
+
+                    <div id="successContainer" style="display: none;" class="alert alert-success mt-3" role="alert">
+                        <strong><i class="fas fa-check-circle"></i> Success!</strong>
+                        <p id="successMessage"></p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card mt-4">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="fas fa-info-circle"></i> How It Works</h5>
+                </div>
+                <div class="card-body">
+                    <ol>
+                        <li><strong>Upload Document:</strong> Provide your Customer Requirements Document (CRD) in PDF, DOCX, or TXT format</li>
+                        <li><strong>AI Analysis:</strong> Mock AI extracts functional, non-functional requirements and business rules</li>
+                        <li><strong>PRD Generation:</strong> Structured Product Requirement Document is created</li>
+                        <li><strong>Epics & Stories:</strong> High-level features and user stories are generated</li>
+                        <li><strong>Test Cases:</strong> Comprehensive test cases (positive, negative, boundary) are created</li>
+                        <li><strong>Traceability:</strong> Complete matrix linking requirements to test cases is built</li>
+                        <li><strong>Export:</strong> Download results as Markdown, Excel, or JSON</li>
+                    </ol>
+                </div>
+            </div>
+
+            <div class="card mt-4 bg-light">
+                <div class="card-body">
+                    <h5><i class="fas fa-lightbulb"></i> Sample Document</h5>
+                    <p>Try uploading a requirements document about insurance policy management, claims processing, billing, or any business domain.</p>
+                    <p><strong>The mock AI will generate:</strong></p>
+                    <ul class="mb-0">
+                        <li>10+ Requirements</li>
+                        <li>5 Epics</li>
+                        <li>6 User Stories</li>
+                        <li>8+ Test Cases</li>
+                        <li>100% Traceability Coverage</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .card {
+        box-shadow: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.075);
+    }
+
+    .btn-primary {
+        background-color: #0d6efd;
+    }
+
+    .btn-primary:hover {
+        background-color: #0b5ed7;
+    }
+</style>
+
+<script>
+    document.getElementById('uploadForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+
+        const fileInput = document.getElementById('fileInput');
+        const file = fileInput.files[0];
+
+        if (!file) {
+            showError('Please select a file');
+            return;
+        }
+
+        const formData = new FormData();
+        formData.append('file', file);
+
+        showProgress();
+
+        try {
+            const response = await fetch('/generator/upload', {
+                method: 'POST',
+                body: formData
+            });
+
+            const data = await response.json();
+
+            if (data.success) {
+                showSuccess(`Successfully processed ${file.name}. Redirecting to results...`);
+                setTimeout(() => {
+                    window.location.href = `/generator/results/${data.executionId}`;
+                }, 1500);
+            } else {
+                showError(data.message || 'Upload failed');
+            }
+        } catch (error) {
+            showError('An error occurred: ' + error.message);
+        }
+    });
+
+    function showProgress() {
+        document.getElementById('progressContainer').style.display = 'block';
+        document.getElementById('errorContainer').style.display = 'none';
+        document.getElementById('successContainer').style.display = 'none';
+        document.getElementById('uploadBtn').disabled = true;
+    }
+
+    function showError(message) {
+        document.getElementById('progressContainer').style.display = 'none';
+        document.getElementById('errorContainer').style.display = 'block';
+        document.getElementById('errorMessage').textContent = message;
+        document.getElementById('uploadBtn').disabled = false;
+    }
+
+    function showSuccess(message) {
+        document.getElementById('progressContainer').style.display = 'none';
+        document.getElementById('successContainer').style.display = 'block';
+        document.getElementById('successMessage').textContent = message;
+    }
+</script>
