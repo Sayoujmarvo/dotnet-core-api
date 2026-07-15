@@ -1,3 +1,5 @@
+using AIRequirementsEngineer.Web.Models;
+
 namespace AIRequirementsEngineer.Web.Services;
 
 public interface IArtifactGeneratorService
